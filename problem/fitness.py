@@ -1,3 +1,4 @@
+import math
 
 def calculate_chromosome_weight(chromosome , items ):
     if len(chromosome) != len(items):
@@ -23,6 +24,11 @@ def calculate_chromosome_fitness(chromosome ,capacity ,items ):
     else:
         excess_weight = weight - capacity 
         fitness_score = 0.01/(excess_weight + 1)
+
+    if not isinstance(fitness_score, (int, float)) or not math.isfinite(fitness_score):
+        raise ValueError("Fitness score must be a finite number")
+    if fitness_score < 0:
+        raise ValueError("Fitness score must be nonnegative")
         
     return fitness_score
 
