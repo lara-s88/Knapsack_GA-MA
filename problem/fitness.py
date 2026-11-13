@@ -1,10 +1,14 @@
 
 def calculate_chromosome_weight(chromosome , items ):
+    if len(chromosome) != len(items):
+        raise ValueError("Chromosome and items must have equal length")
     return sum (chromosome[n] * items[n]['weight'] 
                 for n in range(len(chromosome)))
 
 
 def calculate_chromosome_value(chromosome , items ):
+    if len(chromosome) != len(items):
+        raise ValueError("Chromosome and items must have equal length")
     return sum(chromosome[n]*items[n]['value']
                for n in range(len(chromosome)))
 
