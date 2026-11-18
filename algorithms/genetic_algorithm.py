@@ -102,7 +102,7 @@ def apply_crossover(parent1,parent2,crossover_method = "single_point", crossover
         return two_point_crossover(parent1, parent2, rng=rng)
 
     else:
-        raise ValueError("Unkown crossover method")
+        raise ValueError("Unknown crossover method")
 
 
 def apply_mutation(chromosome,problem,mutation_rate = 0.01, rng = None):
@@ -113,7 +113,7 @@ def apply_mutation(chromosome,problem,mutation_rate = 0.01, rng = None):
         return integer_mutation(chromosome, mutation_rate=mutation_rate, rng=rng)
     
     else:
-        raise ValueError("Unkown mutation method")
+        raise ValueError("Unknown mutation method")
 
 
 def create_next_generation(evaluated_population, problem, elite_count=2, population_size=100,selection_method = "tournament", tournament_size=3, crossover_method="single_point", crossover_rate=0.8,mutation_rate=0.01,rng=None):
@@ -172,10 +172,10 @@ def run_genetic_algorithm(problem,elite_count=2,population_size=100,generations=
         raise ValueError("Invalid mutation rate")
 
     if selection_method not in ("tournament", "roulette"):
-        raise ValueError("Unkown selection method")
+        raise ValueError("Unknown selection method")
     
     if crossover_method not in ("single_point", "two_point"):
-        raise ValueError("Unkown crossover method")
+        raise ValueError("Unknown crossover method")
 
     if selection_method == "tournament":
         if not 1 <= tournament_size <= population_size:
