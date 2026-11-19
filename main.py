@@ -53,7 +53,6 @@ def parse_args(argv=None):
 
 
 def ask(prompt, options, default):
-    """Ask the user to pick one of `options` (by number or text)."""
     print(f"\n{prompt}")
     for i, o in enumerate(options, 1):
         print(f"  {i}) {o}" + ("   [default]" if o == default else ""))
