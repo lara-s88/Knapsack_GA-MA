@@ -24,7 +24,7 @@ from algorithms.operators.mutation import (
     bit_flip_mutation
 )
 
-from local_search import repair_chromosome, hill_climbing
+from algorithms.local_search import repair_chromosome, hill_climbing
 
 
 def initialize_population(problem, population_size, rng=None):
