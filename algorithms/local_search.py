@@ -1,9 +1,6 @@
 import random
 
-from problem.fitness import (
-    calculate_chromosome_value,
-    calculate_chromosome_weight
-)
+from problem.fitness import (calculate_chromosome_value,calculate_chromosome_weight)
 
 
 def is_feasible(chromosome, problem):
@@ -28,52 +25,7 @@ def is_feasible(chromosome, problem):
     return total_weight <= problem.capacity
 
 
-def repair_chromosome(chromosome, problem, rng=None):
-
-    repaired = chromosome.copy()
-
-    if len(repaired) != problem.n:
-        raise ValueError("Invalid chromosome length")
-
-    for i in range(problem.n):
-        repaired[i] = max(0, int(repaired[i]))
-        repaired[i] = min(
-            repaired[i],
-            problem.max_copies(i)
-        )
-
-    total_weight = calculate_chromosome_weight(
-        repaired, problem.items
-    )
-
-    while total_weight > problem.capacity:
-
-        removable = [
-            i for i in range(problem.n)
-            if repaired[i] > 0
-        ]
-
-        if not removable:
-            break
-
-        selected_index = min(
-            removable,
-            key=lambda i: (
-                problem.items[i]["value"] /
-                problem.items[i]["weight"]
-            )
-        )
-
-        repaired[selected_index] -= 1
-
-        total_weight = calculate_chromosome_weight(
-            repaired, problem.items
-        )
-
-    return repaired
-
-
-def generate_neighbors(chromosome, problem):
+def generate_neighbors(chromosome, problem, counters=None):
 
     neighbors = []
 
@@ -83,6 +35,8 @@ def generate_neighbors(chromosome, problem):
 
             neighbor = chromosome.copy()
             neighbor[i] = 1 - neighbor[i]
+            if counters is not None:
+                counters["neighbor_candidates"] += 1
 
             if is_feasible(neighbor, problem):
                 neighbors.append(neighbor)
@@ -101,6 +55,8 @@ def generate_neighbors(chromosome, problem):
             for j in unselected:
 
                 neighbor = chromosome.copy()
+                if counters is not None:
+                    counters["neighbor_candidates"] += 1
 
                 neighbor[i] = 0
                 neighbor[j] = 1
@@ -116,6 +72,8 @@ def generate_neighbors(chromosome, problem):
 
                 neighbor = chromosome.copy()
                 neighbor[i] += 1
+                if counters is not None:
+                    counters["neighbor_candidates"] += 1
 
                 if is_feasible(neighbor, problem):
                     neighbors.append(neighbor)
@@ -124,6 +82,8 @@ def generate_neighbors(chromosome, problem):
 
                 neighbor = chromosome.copy()
                 neighbor[i] -= 1
+                if counters is not None:
+                    counters["neighbor_candidates"] += 1
 
                 if is_feasible(neighbor, problem):
                     neighbors.append(neighbor)
@@ -134,22 +94,26 @@ def generate_neighbors(chromosome, problem):
     return neighbors
 
 
-def hill_climbing(chromosome, problem, max_steps=100):
+def hill_climbing(chromosome, problem, max_steps=100, counters=None):
 
     if max_steps < 0:
         raise ValueError("max_steps cannot be negative")
 
-    current = repair_chromosome(chromosome, problem)
+    current = type(problem).repair_chromosome(chromosome, problem)
 
     current_value = calculate_chromosome_value(
         current, problem.items
     )
 
     steps = 0
+    evaluations = 0
+    if counters is None:
+        counters = {"neighbor_candidates": 0}
 
     while steps < max_steps:
 
-        neighbors = generate_neighbors(current, problem)
+        neighbors = generate_neighbors(current, problem, counters)
+        evaluations += len(neighbors)
 
         if not neighbors:
             break
@@ -165,6 +129,7 @@ def hill_climbing(chromosome, problem, max_steps=100):
         best_neighbor_value = calculate_chromosome_value(
             best_neighbor, problem.items
         )
+        evaluations += 1
 
         if best_neighbor_value <= current_value:
             break
@@ -181,4 +146,5 @@ def hill_climbing(chromosome, problem, max_steps=100):
             current, problem.items
         ),
         "steps": steps
+        , "evaluations": evaluations
     }

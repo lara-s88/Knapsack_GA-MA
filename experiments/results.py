@@ -21,7 +21,7 @@ def _write_json(path, data):
 
 def save_results(setup, records, summary, failures=(), out_root="results", details=None):
     
-    stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    stamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
     folder = os.path.join(out_root, f"{setup.name}_{stamp}")
     os.makedirs(folder, exist_ok=True)
 
@@ -63,7 +63,7 @@ def print_summary(summary):
     cols = [("config_name", "config", max(name_width, 6), "<"), ("mode", "mode", 9, "<"), ("n_items", "n", 5, ">"),
             ("best_value_mean", "mean", 10, ">"), ("best_value_std", "std", 8, ">"),
             ("gap_percent_mean", "gap%", 7, ">"), ("optimal_found_percent", "opt%", 6, ">"),
-            ("evaluations_mean", "evals", 9, ">"), ("elapsed_time_mean", "time(s)", 9, ">")]
+            ("total_evaluations_mean", "evals", 9, ">"), ("elapsed_time_mean", "time(s)", 9, ">")]
     print("  ".join(f"{h:{a}{w}}" for _, h, w, a in cols))
     print("-" * (sum(w for *_, w, _ in cols) + 2 * (len(cols) - 1)))
     for row in summary:

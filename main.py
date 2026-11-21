@@ -2,7 +2,7 @@ import argparse
 import sys
 from experiments.benchmark import run_benchmark
 from experiments.config import (
-    ALGORITHMS, CROSSOVER_METHODS, EXPERIMENTS, MODES, SELECTION_METHODS,
+    ALGORITHMS, CROSSOVER_METHODS, EXPERIMENTS, MODES, SELECTION_METHODS, MUTATION_METHODS,
     build_experiment, load_setup_from_file,
 )
 from experiments.metrics import summarize
@@ -41,6 +41,7 @@ def parse_args(argv=None):
     g.add_argument("--crossover", choices=CROSSOVER_METHODS, dest="crossover_method")
     g.add_argument("--crossover-rate", type=float)
     g.add_argument("--mutation-rate", type=float, help="probability per gene")
+    g.add_argument("--mutation-method", choices=MUTATION_METHODS)
     g.add_argument("--local-search-rate", type=float, help="MA: fraction of children improved")
     g.add_argument("--max-local-search-steps", type=int, help="MA: hill-climbing step limit")
 
@@ -91,7 +92,7 @@ def parse_sweeps(raw):
    
     ints = {"population_size", "generations", "elite_count", "tournament_size", "max_local_search_steps"}
     floats = {"crossover_rate", "mutation_rate", "local_search_rate"}
-    strings = {"selection_method", "crossover_method"}
+    strings = {"selection_method", "crossover_method", "mutation_method"}
     sweeps = {}
     for item in raw or []:
         param, values = item[0], item[1:]
@@ -120,7 +121,7 @@ def build_setup(args):
     algorithms = list(ALGORITHMS) if args.algorithm == "both" else [args.algorithm]
 
     param_names = ("population_size", "generations", "elite_count", "selection_method", "tournament_size",
-                   "crossover_method", "crossover_rate", "mutation_rate", "local_search_rate",
+                   "crossover_method", "crossover_rate", "mutation_rate", "mutation_method", "local_search_rate",
                    "max_local_search_steps")
     overrides = {k: getattr(args, k) for k in param_names if getattr(args, k) is not None}
 

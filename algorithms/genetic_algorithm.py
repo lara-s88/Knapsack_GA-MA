@@ -4,40 +4,7 @@ from problem.generator import random_population
 from problem.fitness import evaluate_population_fitness  ,calculate_chromosome_value,calculate_chromosome_weight 
 from algorithms.operators.selection import tournament_selection,roulette_wheel_selection
 from algorithms.operators.crossover import single_point_crossover, two_point_crossover
-from algorithms.operators.mutation import integer_mutation, bit_flip_mutation
-
-def repair_chromosome(chromosome, problem, rng=None):
-    if rng is None:
-        rng = random.Random()
-
-    repaired = chromosome.copy()
-
-    for i in range(problem.n):
-
-        repaired[i] = min(
-            max(repaired[i], 0),
-            problem.max_copies(i)
-        )
-
-    total_weight = sum(
-        repaired[i] * problem.items[i]["weight"]
-        for i in range(problem.n)
-    )
-
-    while total_weight > problem.capacity:
-
-        removable_items = [
-            i for i in range(problem.n)
-            if repaired[i] > 0
-        ]
-
-        selected_index = rng.choice(removable_items)
-
-        repaired[selected_index] -= 1
-
-        total_weight -= problem.items[selected_index]["weight"]
-
-    return repaired
+from algorithms.operators.mutation import integer_mutation, bit_flip_mutation,swap_mutation, random_reset_mutation
 
 
 def initialize_population(problem , population_size , rng = None):
@@ -105,18 +72,30 @@ def apply_crossover(parent1,parent2,crossover_method = "single_point", crossover
         raise ValueError("Unknown crossover method")
 
 
-def apply_mutation(chromosome,problem,mutation_rate = 0.01, rng = None):
-    if problem.mode == "0-1":
-        return bit_flip_mutation(chromosome, mutation_rate=mutation_rate, rng=rng)
+def apply_mutation(chromosome, problem, mutation_method=None, mutation_rate=0.01, rng=None):
+    if rng is None:
+        rng = random.Random()
+    if mutation_method is None:
+        mutation_method = "bit_flip" if problem.mode == "0-1" else "integer"
 
-    elif problem.mode == "unbounded":
-        return integer_mutation(chromosome, mutation_rate=mutation_rate, rng=rng)
+    if mutation_method == "bit_flip" and problem.mode == "0-1":
+        return bit_flip_mutation(chromosome, mutation_rate, rng)
     
-    else:
-        raise ValueError("Unknown mutation method")
+    if mutation_method == "swap" and problem.mode == "0-1":
+        return swap_mutation(chromosome, rng) if rng.random() < mutation_rate else chromosome.copy()
+    
+    limits = [problem.max_copies(i) for i in range(problem.n)]
+
+    if mutation_method == "integer" and problem.mode == "unbounded":
+        return integer_mutation(chromosome, mutation_rate, rng, limits)
+    
+    if mutation_method == "random_reset" and problem.mode == "unbounded":
+        return random_reset_mutation(chromosome, limits, rng) if rng.random() < mutation_rate else chromosome.copy()
+    
+    raise ValueError(f"Mutation method {mutation_method!r} is incompatible with mode {problem.mode!r}")
 
 
-def create_next_generation(evaluated_population, problem, elite_count=2, population_size=100,selection_method = "tournament", tournament_size=3, crossover_method="single_point", crossover_rate=0.8,mutation_rate=0.01,rng=None):
+def create_next_generation(evaluated_population, problem, elite_count=2, population_size=100,selection_method = "tournament", tournament_size=3, crossover_method="single_point", crossover_rate=0.8,mutation_rate=0.01, mutation_method=None, rng=None):
     if rng is None:
         rng = random.Random()
 
@@ -138,12 +117,11 @@ def create_next_generation(evaluated_population, problem, elite_count=2, populat
 
         child1,child2 = apply_crossover(parent1, parent2,crossover_method,crossover_rate,rng)
 
-        child1 = apply_mutation(child1, problem, mutation_rate,rng)
+        child1 = apply_mutation(child1, problem, mutation_method, mutation_rate, rng)
+        child2 = apply_mutation(child2, problem, mutation_method, mutation_rate, rng)
 
-        child2 = apply_mutation(child2, problem, mutation_rate,rng)
-
-        child1 = repair_chromosome(child1, problem,rng)
-        child2 = repair_chromosome(child2, problem,rng)
+        child1 = type(problem).repair_chromosome(child1, problem)
+        child2 = type(problem).repair_chromosome(child2, problem)
         
 
         next_generation.append(child1)
@@ -155,7 +133,9 @@ def create_next_generation(evaluated_population, problem, elite_count=2, populat
 
 
 
-def run_genetic_algorithm(problem,elite_count=2,population_size=100,generations=100,selection_method = "tournament", tournament_size=3, crossover_method="single_point", crossover_rate=0.8,mutation_rate=0.01,rng=None):
+def run_genetic_algorithm(problem,elite_count=2,population_size=100,generations=100,selection_method = "tournament",
+                           tournament_size=3, crossover_method="single_point", crossover_rate=0.8,
+                           mutation_rate=0.01, mutation_method=None, rng=None):
     if not isinstance(population_size, int) or population_size <= 0:
         raise ValueError("Population size must be a positive integer")
     
@@ -177,6 +157,12 @@ def run_genetic_algorithm(problem,elite_count=2,population_size=100,generations=
     if crossover_method not in ("single_point", "two_point"):
         raise ValueError("Unknown crossover method")
 
+    if mutation_method is None:
+        mutation_method = "bit_flip" if problem.mode == "0-1" else "integer"
+    allowed_mutations = ("bit_flip", "swap") if problem.mode == "0-1" else ("integer", "random_reset")
+    if mutation_method not in allowed_mutations:
+        raise ValueError(f"Mutation method for {problem.mode} must be one of {allowed_mutations}")
+
     if selection_method == "tournament":
         if not 1 <= tournament_size <= population_size:
             raise ValueError("Invalid tournament size")
@@ -195,7 +181,9 @@ def run_genetic_algorithm(problem,elite_count=2,population_size=100,generations=
     history = [best_individual["value"]]
 
     for generation in range(generations):
-        population = create_next_generation(evaluated_population=evaluated_population, problem=problem, population_size=population_size, elite_count=elite_count, selection_method= selection_method, tournament_size=tournament_size, crossover_method=crossover_method, crossover_rate=crossover_rate, mutation_rate=mutation_rate, rng=rng)
+        population = create_next_generation(evaluated_population=evaluated_population, problem=problem, population_size=population_size, elite_count=elite_count, 
+                                            selection_method= selection_method,  tournament_size=tournament_size,crossover_method=crossover_method, 
+                                            crossover_rate=crossover_rate, mutation_rate=mutation_rate, mutation_method=mutation_method, rng=rng)
 
         evaluated_population = evaluate_population(population,problem)
 
@@ -217,8 +205,9 @@ def run_genetic_algorithm(problem,elite_count=2,population_size=100,generations=
         "history" : history,
         "generations_completed" : generations,
         "fitness_evaluations" : population_size * (generations + 1),
-        "execution_time": elapsed_time
+        "execution_time": elapsed_time,
+        "local_search_evaluations": 0,
+        "neighbor_candidates": 0,
+        "accepted_moves": 0,
+        "mutation_method": mutation_method
     }
-
-
-        

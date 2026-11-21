@@ -7,6 +7,7 @@ MODES = ("0-1", "unbounded")
 ALGORITHMS = ("GA", "MA")
 SELECTION_METHODS = ("tournament", "roulette")
 CROSSOVER_METHODS = ("single_point", "two_point")
+MUTATION_METHODS = ("bit_flip", "swap", "integer", "random_reset")
 
 
 MA_ONLY_PARAMS = ("local_search_rate", "max_local_search_steps")
@@ -24,7 +25,8 @@ class AlgorithmConfig:
     tournament_size: int = 3
     crossover_method: str = "single_point"   
     crossover_rate: float = 0.8              
-    mutation_rate: float = 0.01  
+    mutation_rate: float = 0.01
+    mutation_method: str | None = None
                 
     local_search_rate: float = 0.2           
     max_local_search_steps: int = 100        
@@ -39,6 +41,11 @@ class AlgorithmConfig:
             raise ValueError(f"selection_method must be one of {SELECTION_METHODS}")
         if self.crossover_method not in CROSSOVER_METHODS:
             raise ValueError(f"crossover_method must be one of {CROSSOVER_METHODS}")
+        allowed_mutations = ("bit_flip", "swap") if self.mode == "0-1" else ("integer", "random_reset")
+        if self.mutation_method is None:
+            object.__setattr__(self, "mutation_method", allowed_mutations[0])
+        if self.mutation_method not in allowed_mutations:
+            raise ValueError(f"mutation_method for {self.mode} must be one of {allowed_mutations}")
         if self.population_size <= 0 or self.generations < 0:
             raise ValueError("population_size must be > 0 and generations >= 0")
         if not 0 <= self.elite_count < self.population_size:
@@ -64,6 +71,7 @@ class AlgorithmConfig:
             "crossover_method": self.crossover_method,
             "crossover_rate": self.crossover_rate,
             "mutation_rate": self.mutation_rate,
+            "mutation_method": self.mutation_method,
         }
         if self.algorithm == "MA":
             kwargs["local_search_rate"] = self.local_search_rate
@@ -116,6 +124,8 @@ def baseline_configs(algorithms=ALGORITHMS, modes=MODES, **overrides):
 
 def sweep(configs, param, values):
    
+    if param == "mutation_method" and any(v not in MUTATION_METHODS for v in values):
+        raise ValueError(f"mutation_method must be one of {MUTATION_METHODS}")
     out = []
     for cfg in configs:
         if param in MA_ONLY_PARAMS and cfg.algorithm != "MA":
@@ -123,7 +133,11 @@ def sweep(configs, param, values):
                 out.append(cfg)
             continue
         for v in values:
+            if param == "mutation_method" and v not in (("bit_flip", "swap") if cfg.mode == "0-1" else ("integer", "random_reset")):
+                continue
             out.append(cfg.with_overrides(**{param: v}, name=f"{cfg.name}|{param}={v}"))
+    if not out:
+        raise ValueError(f"No configurations support {param} values {values}")
     return out
 
 
@@ -141,6 +155,8 @@ EXPERIMENTS = {
     "crossover":      {"crossover_method": ["single_point", "two_point"]},
     "crossover_rate": {"crossover_rate": [0.6, 0.8, 0.9, 1.0]},
     "mutation":       {"mutation_rate": [0.005, 0.01, 0.05, 0.1]},
+    "mutation_method": {"mutation_method": ["bit_flip", "swap"]},
+    "mutation_method_unbounded": {"mutation_method": ["integer", "random_reset"]},
     "population":     {"population_size": [25, 50, 100, 200]},
     "generations":    {"generations": [50, 100, 200, 400]},
     "local_search":   {"local_search_rate": [0.1, 0.2, 0.5, 1.0],

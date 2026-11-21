@@ -2,161 +2,14 @@ import random
 import time
 
 from problem.generator import random_population
-
-from problem.fitness import (
-    evaluate_population_fitness,
-    calculate_chromosome_value,
-    calculate_chromosome_weight
-)
-
-from algorithms.operators.selection import (
-    tournament_selection,
-    roulette_wheel_selection
-)
-
-from algorithms.operators.crossover import (
-    single_point_crossover,
-    two_point_crossover
-)
-
-from algorithms.operators.mutation import (
-    integer_mutation,
-    bit_flip_mutation
-)
-
-from algorithms.local_search import repair_chromosome, hill_climbing
+from problem.fitness import  evaluate_population_fitness,calculate_chromosome_value, calculate_chromosome_weight
+from algorithms.operators.selection import tournament_selection,roulette_wheel_selection
+from algorithms.operators.crossover import single_point_crossover,two_point_crossover
+from algorithms.operators.mutation import integer_mutation, bit_flip_mutation, swap_mutation, random_reset_mutation
+from algorithms.local_search import  hill_climbing
+from algorithms.genetic_algorithm import (initialize_population,evaluate_population,find_best_individual,select_parent,apply_crossover,apply_mutation)
 
 
-def initialize_population(problem, population_size, rng=None):
-    if rng is None:
-        rng = random.Random()
-
-    return random_population(problem, population_size, rng)
-
-
-def evaluate_population(population, problem):
-    return evaluate_population_fitness(
-        population,
-        problem.capacity,
-        problem.items
-    )
-
-
-def find_best_individual(evaluated_population, problem):
-    if not evaluated_population:
-        raise ValueError("Population cannot be empty")
-
-    best_individual = max(
-        evaluated_population,
-        key=lambda individual: individual["fitness_score"]
-    )
-
-    chromosome = best_individual["chromosome"].copy()
-
-    return {
-        "chromosome": chromosome,
-        "fitness_score": best_individual["fitness_score"],
-        "value": calculate_chromosome_value(
-            chromosome,
-            problem.items
-        ),
-        "weight": calculate_chromosome_weight(
-            chromosome,
-            problem.items
-        )
-    }
-
-
-def select_parent(
-    evaluated_population,
-    selection_method="tournament",
-    tournament_size=3,
-    rng=None
-):
-    if rng is None:
-        rng = random.Random()
-
-    if selection_method == "tournament":
-        return tournament_selection(
-            evaluated_population,
-            tournament_size,
-            rng
-        )
-
-    elif selection_method == "roulette":
-        return roulette_wheel_selection(
-            evaluated_population,
-            rng
-        )
-
-    else:
-        raise ValueError(
-            "Invalid selection method. Choose 'tournament' or 'roulette'."
-        )
-
-
-def apply_crossover(
-    parent1,
-    parent2,
-    crossover_method="single_point",
-    crossover_rate=0.8,
-    rng=None
-):
-    if not 0 <= crossover_rate <= 1:
-        raise ValueError("Invalid crossover rate")
-
-    if rng is None:
-        rng = random.Random()
-
-    if rng.random() >= crossover_rate:
-        return parent1.copy(), parent2.copy()
-
-    if crossover_method == "single_point":
-        if len(parent1) < 2:
-            return parent1.copy(), parent2.copy()
-
-        return single_point_crossover(
-            parent1,
-            parent2,
-            rng=rng
-        )
-
-    elif crossover_method == "two_point":
-        if len(parent1) < 3:
-            return parent1.copy(), parent2.copy()
-
-        return two_point_crossover(
-            parent1,
-            parent2,
-            rng=rng
-        )
-
-    else:
-        raise ValueError("Unknown crossover method")
-
-
-def apply_mutation(
-    chromosome,
-    problem,
-    mutation_rate=0.01,
-    rng=None
-):
-    if problem.mode == "0-1":
-        return bit_flip_mutation(
-            chromosome,
-            mutation_rate=mutation_rate,
-            rng=rng
-        )
-
-    elif problem.mode == "unbounded":
-        return integer_mutation(
-            chromosome,
-            mutation_rate=mutation_rate,
-            rng=rng
-        )
-
-    else:
-        raise ValueError("Unknown Knapsack mode")
 
 
 def improve_individual(
@@ -164,14 +17,20 @@ def improve_individual(
     problem,
     local_search_rate,
     max_local_search_steps,
-    rng
+    rng,
+    counters=None
 ):
-    if rng.random() < local_search_rate:
+    if local_search_rate>0 and rng.random() < local_search_rate :
         result = hill_climbing(
             chromosome,
             problem,
-            max_steps=max_local_search_steps
+            max_steps=max_local_search_steps,
+            counters=counters
         )
+        if counters is not None:
+            counters["local_search_calls"] += 1
+            counters["local_search_evaluations"] += result["evaluations"]
+            counters["accepted_moves"] += result["steps"]
 
         return result["chromosome"]
 
@@ -188,9 +47,11 @@ def create_next_generation(
     crossover_method="single_point",
     crossover_rate=0.8,
     mutation_rate=0.01,
+    mutation_method=None,
     local_search_rate=0.2,
     max_local_search_steps=100,
-    rng=None
+    rng=None,
+    counters=None
 ):
     if rng is None:
         rng = random.Random()
@@ -236,50 +97,21 @@ def create_next_generation(
             rng
         )
 
-        child1 = repair_chromosome(
-            child1,
-            problem,
-            rng
-        )
 
-        child2 = repair_chromosome(
-            child2,
-            problem,
-            rng
-        )
+        child1 = apply_mutation(child1, problem, mutation_method, mutation_rate, rng)
 
-        child1 = apply_mutation(
-            child1,
-            problem,
-            mutation_rate,
-            rng
-        )
+        child2 = apply_mutation(child2,problem,mutation_method,mutation_rate,rng)
 
-        child2 = apply_mutation(
-            child2,
-            problem,
-            mutation_rate,
-            rng
-        )
-
-        child1 = repair_chromosome(
-            child1,
-            problem,
-            rng
-        )
-
-        child2 = repair_chromosome(
-            child2,
-            problem,
-            rng
-        )
+        child1 = type(problem).repair_chromosome(child1, problem)
+        child2 = type(problem).repair_chromosome(child2, problem)
 
         child1 = improve_individual(
             child1,
             problem,
             local_search_rate,
             max_local_search_steps,
-            rng
+            rng,
+            counters
         )
 
         next_generation.append(child1)
@@ -291,7 +123,8 @@ def create_next_generation(
                 problem,
                 local_search_rate,
                 max_local_search_steps,
-                rng
+                rng,
+                counters
             )
 
             next_generation.append(child2)
@@ -309,6 +142,7 @@ def run_memetic_algorithm(
     crossover_method="single_point",
     crossover_rate=0.8,
     mutation_rate=0.01,
+    mutation_method=None,
     local_search_rate=0.2,
     max_local_search_steps=100,
     rng=None
@@ -366,6 +200,8 @@ def run_memetic_algorithm(
     )
 
     history = [best_individual["value"]]
+    counters = {"local_search_calls": 0, "local_search_evaluations": 0,
+                "neighbor_candidates": 0, "accepted_moves": 0}
 
     for _ in range(generations):
 
@@ -379,9 +215,11 @@ def run_memetic_algorithm(
             crossover_method=crossover_method,
             crossover_rate=crossover_rate,
             mutation_rate=mutation_rate,
+            mutation_method=mutation_method,
             local_search_rate=local_search_rate,
             max_local_search_steps=max_local_search_steps,
-            rng=rng
+            rng=rng,
+            counters=counters
         )
 
         evaluated_population = evaluate_population(
@@ -410,5 +248,7 @@ def run_memetic_algorithm(
         "history": history,
         "generations_completed": generations,
         "fitness_evaluations": population_size * (generations + 1),
+        **counters,
+        "total_evaluations": population_size * (generations + 1) + counters["local_search_evaluations"],
         "execution_time": elapsed_time
     }

@@ -21,7 +21,13 @@ def normalise_result(raw, algorithm):
         "fitness_score": raw["fitness_score"],
         "history": list(raw["history"]),
         "generations": _pick(raw, "generations_completed", "generations"),
-        "evaluations": _pick(raw, "fitness_evaluations", "evaluations"),
+        "fitness_evaluations": _pick(raw, "fitness_evaluations", "evaluations"),
+        "local_search_evaluations": raw.get("local_search_evaluations", 0),
+        "total_evaluations": raw.get("total_evaluations", raw.get("fitness_evaluations", raw.get("evaluations", 0)) + raw.get("local_search_evaluations", 0)),
+        "neighbor_candidates": raw.get("neighbor_candidates", 0),
+        "accepted_moves": raw.get("accepted_moves", 0),
+        "local_search_calls": raw.get("local_search_calls", 0),
+        "mutation_method": raw.get("mutation_method"),
         "elapsed_time": _pick(raw, "execution_time", "elapsed_time"),
     }
 
@@ -82,6 +88,7 @@ def compute_run_metrics(problem, config, result, seed, optimum=None):
         "algorithm": config.algorithm,
         "mode": config.mode,
         "n_items": problem.n,
+        "capacity": problem.capacity,
         "seed": seed,
        
         "population_size": config.population_size,
@@ -92,18 +99,23 @@ def compute_run_metrics(problem, config, result, seed, optimum=None):
         "crossover_method": config.crossover_method,
         "crossover_rate": config.crossover_rate,
         "mutation_rate": config.mutation_rate,
+        "mutation_method": config.mutation_method,
         "local_search_rate": config.local_search_rate if config.algorithm == "MA" else None,
         "max_local_search_steps": config.max_local_search_steps if config.algorithm == "MA" else None,
         
         "best_value": best,
         "best_weight": result["best_weight"],
         "elapsed_time": result["elapsed_time"],
-        "evaluations": result["evaluations"],
+        "fitness_evaluations": result["fitness_evaluations"],
+        "local_search_evaluations": result["local_search_evaluations"],
+        "total_evaluations": result["total_evaluations"],
+        "neighbor_candidates": result["neighbor_candidates"],
+        "accepted_moves": result["accepted_moves"],
+        "local_search_calls": result["local_search_calls"],
         "generations": result["generations"],
         "fitness_score": result["fitness_score"],
         "avg_history_value": statistics.mean(history), 
         
-        "capacity": problem.capacity,
         "capacity_utilization": result["best_weight"] / problem.capacity,
         "optimal_value": optimum,
         "gap_percent": gap,
@@ -131,7 +143,7 @@ def _round(x, digits=4):
 
 SUMMARY_PARAM_COLUMNS = (
     "population_size", "generations_configured", "selection_method", "crossover_method",
-    "crossover_rate", "mutation_rate", "local_search_rate", "max_local_search_steps",
+    "crossover_rate", "mutation_rate", "mutation_method", "local_search_rate", "max_local_search_steps",
 )
 
 
@@ -159,7 +171,11 @@ def summarize(records):
             "optimal_found_percent": _round(
                 None if rs[0]["is_optimal"] is None
                 else 100.0 * sum(r["is_optimal"] for r in rs) / len(rs), 1),
-            "evaluations_mean": _round(_mean(r["evaluations"] for r in rs), 1),
+            "fitness_evaluations_mean": _round(_mean(r["fitness_evaluations"] for r in rs), 1),
+            "local_search_evaluations_mean": _round(_mean(r["local_search_evaluations"] for r in rs), 1),
+            "total_evaluations_mean": _round(_mean(r["total_evaluations"] for r in rs), 1),
+            "neighbor_candidates_mean": _round(_mean(r["neighbor_candidates"] for r in rs), 1),
+            "accepted_moves_mean": _round(_mean(r["accepted_moves"] for r in rs), 1),
             "generations_mean": _round(_mean(r["generations"] for r in rs), 1),
             "elapsed_time_mean": _round(_mean(r["elapsed_time"] for r in rs)),
             "elapsed_time_std": _round(_std([r["elapsed_time"] for r in rs])),
