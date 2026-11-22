@@ -5,8 +5,8 @@ from experiments.config import (
     ALGORITHMS, CROSSOVER_METHODS, EXPERIMENTS, MODES, SELECTION_METHODS, MUTATION_METHODS,
     build_experiment, load_setup_from_file,
 )
-from experiments.metrics import summarize
-from experiments.results import print_summary, save_results
+from experiments.metrics import compare_algorithms, summarize
+from experiments.results import print_comparison, print_summary, save_results
 
 MODE_ALIASES = {"0-1": "0-1", "bounded": "0-1", "unbounded": "unbounded"}
 
@@ -161,8 +161,10 @@ def main(argv=None):
         return 1
 
     summary = summarize(records)
+    comparisons = compare_algorithms(records)
     print()
     print_summary(summary)
+    print_comparison(comparisons)
 
     bad = [r for r in records if not r["valid"] or not r["consistent"]]
     if bad:
