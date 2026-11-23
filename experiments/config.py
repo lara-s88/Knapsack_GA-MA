@@ -1,5 +1,4 @@
 
-import itertools
 import json
 from dataclasses import asdict, dataclass, field, replace
 
@@ -206,3 +205,9 @@ def load_setup_from_file(path):
         runs=data.get("runs", 5), base_seed=data.get("base_seed", 1000),
         compute_optimum=data.get("compute_optimum", True),
     )
+
+
+OPERATOR_EXPERIMENTS = ("selection", "crossover", "mutation", "crossover_rate")
+OPERATOR_SIZES = [20, 50]
+OPERATOR_RUNS = 10
+OPERATOR_BASE_SEED = 1000
