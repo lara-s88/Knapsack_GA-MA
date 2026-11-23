@@ -1,6 +1,5 @@
 import csv
 import os
-
 import pytest
 
 from experiments.config import EXPERIMENTS, OPERATOR_EXPERIMENTS, AlgorithmConfig, build_experiment
@@ -81,7 +80,6 @@ def test_same_seeds_give_the_same_results(tiny_records):
     without_time = lambda rs: [{k: v for k, v in r.items() if k != "execution_time_seconds"}
                                for r in rs]
     assert without_time(tiny_records) == without_time(again)         
-
 
 
 def test_find_best_configs_picks_the_best_and_the_fastest():

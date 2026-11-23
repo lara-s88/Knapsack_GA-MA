@@ -7,8 +7,6 @@ ALGORITHMS = ("GA", "MA")
 SELECTION_METHODS = ("tournament", "roulette")
 CROSSOVER_METHODS = ("single_point", "two_point")
 MUTATION_METHODS = ("bit_flip", "swap", "integer", "random_reset")
-
-
 MA_ONLY_PARAMS = ("local_search_rate", "max_local_search_steps")
 
 
@@ -26,7 +24,6 @@ class AlgorithmConfig:
     crossover_rate: float = 0.8              
     mutation_rate: float = 0.01
     mutation_method: str | None = None
-                
     local_search_rate: float = 0.2           
     max_local_search_steps: int = 100        
     name: str = ""                           
