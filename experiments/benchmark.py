@@ -61,7 +61,13 @@ def run_benchmark(setup: ExperimentSetup, progress=print):
         for seed in setup.seeds:
             for mode in modes:
               
-                problem = make_problem(size, mode, seed, setup.problem)
+                fixed = getattr(setup.problem, "fixed_items", None)
+                if fixed is not None:
+                    from problem.knapsack import KnapsackProblem
+                    fixed_capacity = getattr(setup.problem, "capacity", None)
+                    problem = KnapsackProblem(fixed, fixed_capacity, mode)
+                else:
+                    problem = make_problem(size, mode, seed, setup.problem)
                 optimum = optimal_value(problem) if setup.compute_optimum else None
 
                 for config in (c for c in setup.configs if c.mode == mode):

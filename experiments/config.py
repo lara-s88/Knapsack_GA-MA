@@ -88,6 +88,8 @@ class ProblemSettings:
     weight_range: tuple = (1, 50)
     value_range: tuple = (10, 100)
     capacity_ratio: float = 0.4
+    fixed_items: list | None = None
+    capacity: int | None = None
 
 
 @dataclass
@@ -204,7 +206,9 @@ def load_setup_from_file(path):
     )
 
 
-OPERATOR_EXPERIMENTS = ("selection", "crossover", "mutation", "crossover_rate")
+OPERATOR_EXPERIMENTS = ( 
+    "selection","crossover"  ,  "mutation","crossover_rate","mutation_method","mutation_method_unbounded"
+)
 OPERATOR_SIZES = [20, 50]
 OPERATOR_RUNS = 10
 OPERATOR_BASE_SEED = 1000
