@@ -1,9 +1,19 @@
 
 import json
 import random
+import sys
+from pathlib import Path
+
 import streamlit as st
 
-from data_loader import PROJECT_ROOT, RESULTS_ROOT, discover_experiments, load_experiment
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+UI_ROOT = PROJECT_ROOT / "ui"
+
+for path in (str(PROJECT_ROOT), str(UI_ROOT)):
+    if path not in sys.path:
+        sys.path.insert(0, path)
+
+from data_loader import RESULTS_ROOT, discover_experiments, load_experiment
 
 st.set_page_config(page_title="Knapsack GA-MA", layout="wide")
 

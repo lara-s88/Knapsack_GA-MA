@@ -25,7 +25,7 @@ class AlgorithmConfig:
     mutation_rate: float = 0.01
     mutation_method: str | None = None
     local_search_rate: float = 0.2           
-    max_local_search_steps: int = 100        
+    max_local_search_steps: int = 20        
     name: str = ""                           
 
     def __post_init__(self):

@@ -98,20 +98,17 @@ def hill_climbing(chromosome, problem, max_steps=100, counters=None):
 
     if max_steps < 0:
         raise ValueError("max_steps cannot be negative")
-
-    current = type(problem).repair_chromosome(chromosome, problem)
-
+    current = type(problem).repair_chromosome(chromosome, problem)        
+    evaluations = 0
     current_value = calculate_chromosome_value(
         current, problem.items
     )
-
+    evaluations += 1
     steps = 0
-    evaluations = 0
     if counters is None:
         counters = {"neighbor_candidates": 0}
 
     while steps < max_steps:
-
         neighbors = generate_neighbors(current, problem, counters)
         evaluations += len(neighbors)
 

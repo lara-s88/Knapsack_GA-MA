@@ -49,7 +49,7 @@ def create_next_generation(
     mutation_rate=0.01,
     mutation_method=None,
     local_search_rate=0.2,
-    max_local_search_steps=100,
+    max_local_search_steps=0,
     rng=None,
     counters=None
 ):
@@ -144,7 +144,7 @@ def run_memetic_algorithm(
     mutation_rate=0.01,
     mutation_method=None,
     local_search_rate=0.2,
-    max_local_search_steps=100,
+    max_local_search_steps=20,
     rng=None
 ):
     if not isinstance(population_size, int) or population_size <= 0:
