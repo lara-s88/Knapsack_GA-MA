@@ -20,55 +20,45 @@ from experiments.results import save_results
 from problem.generator import generate_problem
 
 st.set_page_config( page_title="Performance Analysis",layout="wide")
-
 st.title("Knapsack GA-MA Performance Analysis")
-
 st.write( "Visual comparison of Genetic Algorithm " "and Memetic Algorithm performance.")
-
 st.sidebar.header("Experiment Settings")
 
-n_items = st.sidebar.selectbox(
-    "Number of Items",
+n_items = st.sidebar.selectbox("Number of Items",
     options=[10, 20, 30, 50, 100],
     index=0
 )
 
-capacity = st.sidebar.number_input(
-    "Knapsack Capacity",
+capacity = st.sidebar.number_input("Knapsack Capacity",
     min_value=10,
     max_value=100,
     value=20
 )
 
-population = st.sidebar.number_input(
-    "Population Size",
+population = st.sidebar.number_input("Population Size",
     min_value=10,
     max_value=200,
     value=20
 )
 
-generations = st.sidebar.number_input(
-    "Number of Generations",
+generations = st.sidebar.number_input("Number of Generations",
     min_value=10,
     max_value=100,
     value=15
 )
 
-runs = st.sidebar.number_input(
-    "Number of Runs",
+runs = st.sidebar.number_input("Number of Runs",
     min_value=1,
     max_value=50,
     value=1
 )
 
-seed = st.sidebar.number_input(
-    "Random Seed",
+seed = st.sidebar.number_input("Random Seed",
     min_value=0,
     max_value=1000,
     value=100
 )
 #function to show bar chart using plotly express
-
 def show_bar(data, x, y, title, color="algorithm"):
     fig = px.bar(
         data,
@@ -79,17 +69,15 @@ def show_bar(data, x, y, title, color="algorithm"):
         title=title,
         barmode="group"
     )
-
     st.plotly_chart(fig, use_container_width=True)
+
 #--run performance experiments when button is clicked
 if st.button("Run Performance Experiments", type="primary"):
-
     all_summaries = []
     all_convergence = []
     all_records = []
     all_details = []
     all_failures = []
-
     progress = st.progress(0)
     status = st.empty()
 
@@ -117,22 +105,17 @@ if st.button("Run Performance Experiments", type="primary"):
         configs = []
 
 # cross over and mutation method comparison experiments
-
         mutation_methods = (
             ["bit_flip", "swap"]
             if mode == "0-1"
             else ["integer", "random_reset"]
         )
-
         for algorithm in ["GA", "MA"]:
-
             for crossover in [
                 "single_point",
                 "two_point"
             ]:
-
                 for mutation in mutation_methods:
-
                     configs.append(
                         AlgorithmConfig(
                             algorithm=algorithm,
@@ -144,6 +127,8 @@ if st.button("Run Performance Experiments", type="primary"):
                             crossover_rate=0.8,
                             mutation_method=mutation,
                             mutation_rate=0.01,
+                            local_search_rate=0.2,
+                            max_local_search_steps=20,
                             name=(
                                 f"{algorithm}_{mode}_"
                                 f"{crossover}_{mutation}"
@@ -158,9 +143,7 @@ if st.button("Run Performance Experiments", type="primary"):
             0.1
         ]
         for algorithm in ["GA", "MA"]:
-
             for rate in mutation_rates:
-
                 configs.append(
                     AlgorithmConfig(
                         algorithm=algorithm,
@@ -171,6 +154,8 @@ if st.button("Run Performance Experiments", type="primary"):
                         selection_method="tournament",
                         crossover_rate=0.8,
                         mutation_method=mutation_methods[0],
+                        local_search_rate=0.2,
+                        max_local_search_steps=20,
                         mutation_rate=rate,
                         name=(
                             f"{algorithm}_{mode}_"
