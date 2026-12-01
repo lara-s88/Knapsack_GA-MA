@@ -1,6 +1,7 @@
 import streamlit as st
 import pandas as pd
 import plotly.express as px
+import random
 import sys
 from pathlib import Path
 COLORS = {
@@ -16,6 +17,7 @@ from experiments.benchmark import run_benchmark
 from experiments.config import ( AlgorithmConfig,ExperimentSetup,ProblemSettings)
 from experiments.metrics import (summarize,build_convergence_data)
 from experiments.results import save_results
+from problem.generator import generate_problem
 
 st.set_page_config( page_title="Performance Analysis",layout="wide")
 
@@ -25,48 +27,46 @@ st.write( "Visual comparison of Genetic Algorithm " "and Memetic Algorithm perfo
 
 st.sidebar.header("Experiment Settings")
 
-item_counts = st.sidebar.multiselect(
-    "Number of Items (N)",
-    options=list(range(10, 101, 10)),
-    default=[10, 20, 30],
+n_items = st.sidebar.selectbox(
+    "Number of Items",
+    options=[10, 20, 30, 50, 100],
+    index=0
 )
 
-capacity_ratio = st.sidebar.slider(
-    "Knapsack Capacity Ratio",
-    min_value=0.1,
-    max_value=1.0,
-    value=0.4,
-    step=0.05,
+capacity = st.sidebar.number_input(
+    "Knapsack Capacity",
+    min_value=10,
+    max_value=100,
+    value=20
 )
 
 population = st.sidebar.number_input(
     "Population Size",
     min_value=10,
-    max_value=500,
-    value=30
+    max_value=200,
+    value=20
 )
 
 generations = st.sidebar.number_input(
     "Number of Generations",
     min_value=10,
-    max_value=1000,
-    value=30
+    max_value=100,
+    value=15
 )
 
 runs = st.sidebar.number_input(
     "Number of Runs",
-    min_value=2,
+    min_value=1,
     max_value=50,
-    value=2
+    value=1
 )
 
 seed = st.sidebar.number_input(
     "Random Seed",
     min_value=0,
-    max_value=10000,
+    max_value=1000,
     value=100
 )
-
 #function to show bar chart using plotly express
 
 def show_bar(data, x, y, title, color="algorithm"):
@@ -81,26 +81,8 @@ def show_bar(data, x, y, title, color="algorithm"):
     )
 
     st.plotly_chart(fig, use_container_width=True)
-
-    # Function to show line chart for convergence
-def show_line(data, x, y, title, color="algorithm"):
-    fig = px.line(
-        data,
-        x=x,
-        y=y,
-        color=color,
-        color_discrete_map=COLORS,
-        title=title,
-        markers=True
-    )
-
-    st.plotly_chart(fig, use_container_width=True)
 #--run performance experiments when button is clicked
 if st.button("Run Performance Experiments", type="primary"):
-
-    if not item_counts:
-        st.error("Please select at least one item count.")
-        st.stop()
 
     all_summaries = []
     all_convergence = []
@@ -119,9 +101,17 @@ if st.button("Run Performance Experiments", type="primary"):
 
         status.write(f"Running {mode} experiments...")
 
+        # Generate problem
+        generated = generate_problem(
+            int(n_items),
+            mode,
+            rng=random.Random(int(seed))
+        )
+
         problem = ProblemSettings(
-            sizes=[int(size) for size in item_counts],
-            capacity_ratio=float(capacity_ratio),
+            sizes=[int(n_items)],
+            fixed_items=generated.items,
+            capacity=int(capacity)
         )
 
         configs = []
@@ -160,11 +150,13 @@ if st.button("Run Performance Experiments", type="primary"):
                             )
                         )
                     )
-
 # mutation rate comparison experiments
-        # 0.01 is already covered by the crossover/mutation comparison above.
-        mutation_rates = [0.005, 0.05, 0.1]
-
+        mutation_rates = [
+            0.005,
+            0.01,
+            0.05,
+            0.1
+        ]
         for algorithm in ["GA", "MA"]:
 
             for rate in mutation_rates:
@@ -197,32 +189,16 @@ if st.button("Run Performance Experiments", type="primary"):
             compute_optimum=True
         )
 # run benchmark 
-        progress_bar = st.progress(0)
-        progress_text = st.empty()
-
-        def update_progress(message):
-            if message.startswith("[") and "]" in message:
-                numbers = message.split("]")[0][1:]
-                done, total = map(int, numbers.split("/"))
-
-                progress_bar.progress(done / total)
-                progress_text.text(message)
-
-            elif message.startswith("Finished"):
-                progress_bar.progress(1.0)
-                progress_text.success(message)
-
-
-        records, details, failures = run_benchmark(
-            setup,
-            progress=update_progress
-        )
+        records, details, failures = run_benchmark(setup)
 
         if not records:
             st.warning(f"No results for {mode}")
             continue
 # calculate summary
         summary = summarize(records)
+
+        for row in summary:
+            row["problem_type"] = mode
 
         all_summaries.extend(summary)
         all_records.extend(records)
@@ -232,15 +208,12 @@ if st.button("Run Performance Experiments", type="primary"):
             records,
             details
         )
-
         for row in convergence:
             row["problem_type"] = mode
-
         all_convergence.extend(convergence)
         all_details.append(details)
 
 # save results to file for later analysis
-
         save_results(
             setup,
             records,
@@ -249,37 +222,28 @@ if st.button("Run Performance Experiments", type="primary"):
             "results",
             details
         )
-
         progress.progress(
             (mode_index + 1) / total
         )
 
     if all_summaries:
-
         st.session_state["performance_summary"] = all_summaries
         st.session_state["performance_convergence"] = all_convergence
-
         st.success("Experiments completed successfully!")
-
     else:
         st.error("No experiment results were generated.")
 
 # load  results from session state if available
-
 summary = st.session_state.get(
     "performance_summary",
     []
 )
-
 convergence = st.session_state.get(
     "performance_convergence",
     []
 )
-
 if summary:
-
     df = pd.DataFrame(summary)
-
     st.divider()
 
 #1 GA VS MA performance graph.
@@ -330,12 +294,7 @@ if summary:
 
         conv_df = pd.DataFrame(convergence)
     
-        show_line(
-    conv_df,
-    "generation",
-    "mean_best_value",
-    "Convergence"
-)
+        show_bar(conv_df,"generation","mean_best_value","Convergence")
       
     else:
       st.warning("Convergence data is not available.")
@@ -401,20 +360,13 @@ if summary:
         .mean()
         .reset_index()
     )
-
     show_bar(average_df,"algorithm","mean_best_value","Average Results Across Runs")
     
     st.divider()
-
 #----table for results---
-
     st.header("Experiment Results Table")
-
     st.dataframe(df,use_container_width=True,hide_index=True)
-
     csv = df.to_csv(index=False).encode("utf-8")
-
     st.download_button( label="Download Results CSV",data=csv,file_name="performance_results.csv", mime="text/csv")
-
 else:
     st.info( "Click Run Performance Experiments " "to generate graphs.")
