@@ -9,6 +9,7 @@ CROSSOVER_METHODS = ("single_point", "two_point")
 MUTATION_METHODS = ("bit_flip", "swap", "integer", "random_reset")
 MA_ONLY_PARAMS = ("local_search_rate", "max_local_search_steps")
 
+ELITE_COUNTS = (0, 2, 5)
 
 @dataclass(frozen=True)
 class AlgorithmConfig:
@@ -121,22 +122,32 @@ def baseline_configs(algorithms=ALGORITHMS, modes=MODES, **overrides):
 
 
 def sweep(configs, param, values):
-   
-    if param == "mutation_method" and any(v not in MUTATION_METHODS for v in values):
-        raise ValueError(f"mutation_method must be one of {MUTATION_METHODS}")
-    out = []
-    for cfg in configs:
-        if param in MA_ONLY_PARAMS and cfg.algorithm != "MA":
-            if cfg not in out:
-                out.append(cfg)
+    values = list(values)
+    if not values:raise ValueError( f"No values supplied for parameter {param!r}")
+    if param == "mutation_method":
+        invalid = [ value for value in values if value not in MUTATION_METHODS ]
+        if invalid: raise ValueError(f"Invalid mutation methods: {invalid}")
+    output = []
+
+    for config in configs:
+        if (param in MA_ONLY_PARAMS and config.algorithm != "MA"):
+            if config not in output:
+                output.append(config)
             continue
-        for v in values:
-            if param == "mutation_method" and v not in (("bit_flip", "swap") if cfg.mode == "0-1" else ("integer", "random_reset")):
-                continue
-            out.append(cfg.with_overrides(**{param: v}, name=f"{cfg.name}|{param}={v}"))
-    if not out:
+        for value in values:
+            if param == "mutation_method":
+                valid_for_mode = (("bit_flip", "swap")
+                    if config.mode == "0-1"
+                    else ("integer", "random_reset"))
+                if value not in valid_for_mode:
+                    continue
+
+            new_config = config.with_overrides( **{param: value}, name=f"{config.name}|{param}={value}")
+            output.append(new_config)
+
+    if not output:
         raise ValueError(f"No configurations support {param} values {values}")
-    return out
+    return output
 
 
 def sweep_many(configs, sweeps):
@@ -150,6 +161,7 @@ def sweep_many(configs, sweeps):
 EXPERIMENTS = {
     "baseline":       {},
     "selection":      {"selection_method": ["tournament", "roulette"]},
+    "elitism":        {"elite_count": list(ELITE_COUNTS)},
     "crossover":      {"crossover_method": ["single_point", "two_point"]},
     "crossover_rate": {"crossover_rate": [0.6, 0.8, 0.9, 1.0]},
     "mutation":       {"mutation_rate": [0.005, 0.01, 0.05, 0.1]},
@@ -190,15 +202,18 @@ def load_setup_from_file(path):
 
     names = [c.name for c in configs]
     if len(set(names)) != len(names):
-        raise ValueError("Config names must be unique")
-
-    p = data.get("problem", {})
+        raise ValueError( "Config names must be unique")
+    
+    problem_data = data.get("problem", {})
+    defaults = ProblemSettings()
     problem = ProblemSettings(
-        sizes=p.get("sizes", ProblemSettings().sizes),
-        weight_range=tuple(p.get("weight_range", ProblemSettings().weight_range)),
-        value_range=tuple(p.get("value_range", ProblemSettings().value_range)),
-        capacity_ratio=p.get("capacity_ratio", ProblemSettings().capacity_ratio),
-    )
+        sizes=problem_data.get( "sizes",defaults.sizes),
+        weight_range=tuple(problem_data.get("weight_range",defaults.weight_range)),
+        value_range=tuple(problem_data.get("value_range",defaults.value_range)),
+        capacity_ratio=problem_data.get("capacity_ratio",defaults.capacity_ratio),
+        fixed_items=problem_data.get("fixed_items"),
+        capacity=problem_data.get("capacity"))
+    
     return ExperimentSetup(
         name=data.get("name", "custom"), configs=configs, problem=problem,
         runs=data.get("runs", 5), base_seed=data.get("base_seed", 1000),

@@ -125,7 +125,7 @@ def _problem_type_label(mode):
 def normalise_result(raw, algorithm):
     history = list(raw.get("history", []))
     fitness_evaluations = _pick(raw, "fitness_evaluations", "evaluations")
-    local_search_evaluations = raw.get("local_search_evaluations", 0)
+    local_search_evaluations = raw.get("local_search_evaluations", 0 if algorithm == "GA" else None,)
     execution_time = _pick(raw, "execution_time", "elapsed_time")
 
     return {
@@ -139,12 +139,12 @@ def normalise_result(raw, algorithm):
         "generations": _pick(raw, "generations_completed", "generations"),
         "fitness_evaluations": fitness_evaluations,
         "local_search_evaluations": local_search_evaluations,
-        "total_evaluations": raw.get(
-            "total_evaluations", fitness_evaluations + local_search_evaluations
-        ),
-        "neighbor_candidates": raw.get("neighbor_candidates", 0),
-        "accepted_moves": raw.get("accepted_moves", 0),
-        "local_search_calls": raw.get("local_search_calls", 0),
+        "total_evaluations": raw.get("total_evaluations",(fitness_evaluations + local_search_evaluations
+            if local_search_evaluations is not None 
+            else None),),
+        "neighbor_candidates": raw.get("neighbor_candidates",0 if algorithm == "GA" else None,),
+        "accepted_moves": raw.get( "accepted_moves",0 if algorithm == "GA" else None,),
+        "local_search_calls": raw.get("local_search_calls",0 if algorithm == "GA" else None,),
         "mutation_method": raw.get("mutation_method"),
         "execution_time_seconds": execution_time,
         "elapsed_time": execution_time,
@@ -242,6 +242,7 @@ def compute_run_metrics(problem, config, result, seed, optimum=None):
         "max_local_search_steps": (
             config.max_local_search_steps if config.algorithm == "MA" else None
         ),
+        "survivor_selection": "elitism" if config.elite_count > 0 else "no_elitism",
 
         "best_value": best_value,
         "best_weight": best_weight,
@@ -295,10 +296,14 @@ def summarize(records):
             "mode": mode,
             "problem_type": _problem_type_label(mode),
             "n_items": n_items,
+            "capacity": runs[0].get("capacity"),
             "run_count": len(runs),
         }
         for parameter in SUMMARY_PARAM_COLUMNS:
             row[parameter] = runs[0].get(parameter)
+        row["survivor_selection"] = (
+            "elitism" if runs[0].get("elite_count", 0) > 0 else "no_elitism"
+        )
 
         row.update({
             "mean_best_value": _round(_mean(best_values), 3),
@@ -343,6 +348,9 @@ def summarize(records):
             ),
             "mean_accepted_moves": _round(
                 _mean(run["accepted_moves"] for run in runs), 2
+            ),
+            "mean_local_search_calls": _round(
+                _mean(run["local_search_calls"] for run in runs), 2
             ),
             "mean_generations_completed": _round(
                 _mean(run["generations_completed"] for run in runs), 2

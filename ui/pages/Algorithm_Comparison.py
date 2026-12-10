@@ -10,7 +10,7 @@ if str(ROOT) not in sys.path:
 
 from data_loader import RESULTS_ROOT
 from experiments.benchmark import run_benchmark
-from experiments.config import AlgorithmConfig, ExperimentSetup, ProblemSettings
+from experiments.config import AlgorithmConfig, ExperimentSetup, ProblemSettings, ELITE_COUNTS
 from experiments.metrics import summarize, build_convergence_data
 from experiments.results import save_results
 from problem.knapsack import KnapsackProblem
@@ -28,7 +28,7 @@ def load_problems():
 
 
 st.title("Algorithm Comparison")
-st.write("Compare GA and MA crossover and mutation combinations on one saved problem.")
+st.write("Compare GA and MA selection, crossover, and mutation combinations on one saved problem.")
 
 problems = load_problems()
 if not problems:
@@ -44,28 +44,33 @@ problem = KnapsackProblem(problem_data["items"], problem_data["capacity"], probl
 with st.form("comparison_settings"):
     col1, col2 = st.columns(2)
     with col1:
-        selection = st.selectbox("Selection method", ["tournament", "roulette"])
         population = st.number_input("Population size", 10, 500, 50)
         generations = st.number_input("Generations", 1, 1000, 100)
         runs = st.number_input("Runs", 1, 50, 5)
     with col2:
         base_seed = st.number_input("First run seed", 0, 1000, 100)
-    submit = st.form_submit_button("Run all 8 comparisons", type="primary")
+    submit = st.form_submit_button(
+        "Run all comparisons ",
+        type="primary",
+    )
 
 if submit:
     mutations = ("bit_flip", "swap") if problem.mode == "0-1" else ("integer", "random_reset")
+    elite_counts = ELITE_COUNTS
     configs = []
     for algorithm in ("GA", "MA"):
-        for crossover in ("single_point", "two_point"):
-            for mutation in mutations:
-                name = f"{algorithm}_{crossover}_{mutation}"
-                configs.append(AlgorithmConfig(
-                    algorithm=algorithm, mode=problem.mode, population_size=int(population),
-                    generations=int(generations), crossover_method=crossover,
-                    selection_method=selection, crossover_rate=0.8,
-                    mutation_method=mutation, mutation_rate=0.01,
-                    name=name,
-                ))
+        for selection in ("tournament", "roulette"):
+            for elite_count in elite_counts:
+                for crossover in ("single_point", "two_point"):
+                    for mutation in mutations:
+                        name = f"{algorithm}_{selection}_elite_{elite_count}_{crossover}_{mutation}"
+                        configs.append(AlgorithmConfig(
+                            algorithm=algorithm, mode=problem.mode, population_size=int(population),
+                            generations=int(generations), elite_count=elite_count,
+                            crossover_method=crossover, selection_method=selection,
+                            crossover_rate=0.8, mutation_method=mutation, mutation_rate=0.01,
+                            name=name,
+                        ))
 
     setup = ExperimentSetup(
         name=f"comparison_{selected_id}", configs=configs,
@@ -121,7 +126,10 @@ if st.session_state.get("comparison_problem") == selected_id:
         for row in summary:
             if row["algorithm"] == algorithm:
                 rows.append({
-                    "Scenario": f"{row['crossover_method']} / {row['mutation_method']}",
+                    "Scenario": (
+                        f"{row['selection_method']} / {row['crossover_method']} / "
+                        f"{row['mutation_method']} / elitism {row['elite_count']}"
+                    ),
                     "Average value": row["mean_best_value"],
                     "Gap %": row["mean_optimality_gap_percent"],
                     "Optimal %": row["optimal_solution_rate_percent"],
