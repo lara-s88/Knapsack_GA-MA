@@ -48,12 +48,18 @@ def load_experiment(folder):
         raise ResultLoadError("Dashboard filters must be a dictionary.")
 
     metadata_path = folder / "experiment.json"
+    runs_path = folder / "runs.json"
+    runs = read_json(runs_path) if runs_path.exists() else []
+    if not isinstance(runs, list):
+        raise ResultLoadError("Runs table must be a list.")
+
     return {
         "folder": str(folder),
         "name": dashboard.get("experiment_name", folder.name),
         "generated_at": dashboard.get("generated_at"),
         "dashboard": dashboard,
         "metadata": read_json(metadata_path) if metadata_path.exists() else {},
+        "runs": runs,
         **{key: dashboard[key] for key in ("filters", "summary", "comparisons", "convergence")},
     }
 
