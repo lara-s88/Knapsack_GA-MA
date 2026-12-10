@@ -1,4 +1,5 @@
 import sys
+import pandas as pd
 from pathlib import Path
 
 import plotly.express as px
@@ -40,89 +41,12 @@ except Exception as error:
     st.error(f"Could not load the selected experiment: {error}")
     st.stop()
 
-summary = experiment.get("summary", [])
-if not summary:
+summary = pd.DataFrame(experiment.get("summary", []))
+if summary.empty:
     st.info("The selected experiment does not contain summary data.")
     st.stop()
 
-available_modes = sorted({
-    row.get("mode") for row in summary
-    if row.get("mode") in ("0-1", "unbounded")
-})
-if not available_modes:
-    st.warning("No valid problem types were found in this experiment.")
-    st.stop()
-
-mode_labels = {"0-1": "Bounded (0-1)", "unbounded": "Unbounded"}
-selected_mode = st.selectbox(
-    "Problem type", available_modes,
-    format_func=lambda mode: mode_labels.get(mode, mode),
-)
-mode_rows = [row for row in summary if row.get("mode") == selected_mode]
-
-available_algorithms = sorted({
-    row.get("algorithm") for row in mode_rows
-    if row.get("algorithm") in ("GA", "MA")
-})
-selected_algorithms = st.multiselect(
-    "Algorithms", available_algorithms, default=available_algorithms
-)
-filtered_rows = [
-    row for row in mode_rows
-    if row.get("algorithm") in selected_algorithms
-]
-if not filtered_rows:
-    st.info("Select at least one algorithm to display the analysis.")
-    st.stop()
-
-# These parameters are shared by GA and MA. MA-only local-search settings
-# are intentionally excluded so a GA row can be paired with its MA counterpart.
-profile_fields = [
-    "population_size",
-    "generations_configured",
-    "elite_count",
-    "selection_method",
-    "tournament_size",
-    "crossover_method",
-    "crossover_rate",
-    "mutation_rate",
-    "mutation_method",
-]
-
-def get_profile(row):
-    return tuple(row.get(field) for field in profile_fields)
-
-profiles = sorted(
-    {get_profile(row) for row in filtered_rows},
-    key=lambda profile: tuple(str(value) for value in profile),
-)
-
-if not profiles:
-    st.info("No comparable configuration settings were found.")
-    st.stop()
-
-def format_profile(profile):
-    return " | ".join(
-        f"{field.replace('_', ' ').title()}: {value}"
-        for field, value in zip(profile_fields, profile)
-    )
-
-selected_profile = st.selectbox(
-    "Configuration Settings", profiles, format_func=format_profile
-)
-filtered_rows = [
-    row for row in filtered_rows
-    if get_profile(row) == selected_profile
-]
-
-# Show which algorithms are actually present for the selected shared settings.
-present_algorithms = sorted({row.get("algorithm") for row in filtered_rows})
-missing_algorithms = sorted(set(selected_algorithms) - set(present_algorithms))
-if missing_algorithms:
-    st.warning(
-        "No matching rows for: " + ", ".join(missing_algorithms)
-        + ". Check whether this configuration exists for both algorithms."
-    )
+filtered_rows = summary.to_dict("records")
 
 metric_columns = [
     "mean_execution_time_seconds",
@@ -135,90 +59,73 @@ metric_columns = [
 chart_rows = [
     {
         "algorithm": row.get("algorithm"),
-        "n_items": row.get("n_items"),
+        "generation": row.get("generations_configured"),
         **{metric: row.get(metric) for metric in metric_columns},
     }
     for row in filtered_rows
 ]
-chart_rows.sort(key=lambda row: (row["n_items"], row["algorithm"]))
+chart_rows.sort(key=lambda row: (row["generation"], row["algorithm"]))
 
 st.subheader("Measured Computational Cost")
 st.caption(
-    "Results use the same shared algorithm settings for a fair GA vs MA "
-    "comparison across item counts. Values are averages across runs."
-)
-
-chart_definitions = [
-    ("mean_execution_time_seconds", "Execution Time", "Seconds"),
-    ("mean_fitness_evaluations", "Fitness Evaluations", "Evaluations"),
-    ("mean_local_search_evaluations", "Local Search Evaluations", "Evaluations"),
-    ("mean_total_evaluations", "Total Evaluations", "Evaluations"),
-    ("mean_neighbor_candidates", "Neighbor Candidates", "Candidates"),
-]
-
-for metric, title, y_label in chart_definitions:
-    data = [row for row in chart_rows if row.get(metric) is not None]
-    if data:
-        figure = px.line(
-            data, x="n_items", y=metric, color="algorithm", markers=True,
-            title=title,
-            labels={
-                "n_items": "Number of Items (N)",
-                metric: y_label,
-                "algorithm": "Algorithm",
-            },
-        )
-        st.plotly_chart(figure, use_container_width=True)
-    else:
-        st.info(f"No saved {title.lower()} data is available for this selection.")
-
-st.caption(
-    "GA uses fitness evaluations only. MA also performs local search, "
-    "which adds local-search evaluations and neighbor candidates."
+    "Numeric values are averages across the saved results. Generation counts are listed without averaging."
 )
 
 st.subheader("GA vs MA Computational Cost")
-comparison_rows = []
-for row in chart_rows:
-    comparison_rows.append({
-        "Algorithm": row["algorithm"],
-        "Number of Items": row["n_items"],
-        "Execution Time (s)": row.get("mean_execution_time_seconds"),
-        "Fitness Evaluations": row.get("mean_fitness_evaluations"),
-        "Local Search Evaluations": row.get("mean_local_search_evaluations"),
-        "Total Evaluations": row.get("mean_total_evaluations"),
-        "Neighbor Candidates": row.get("mean_neighbor_candidates"),
-        "Accepted Moves": row.get("mean_accepted_moves"),
-    })
-if comparison_rows:
-    st.dataframe(comparison_rows, hide_index=True, use_container_width=True)
+cost_definitions = [
+    ("Generation", "generations_configured", False),
+    ("Execution time", "mean_execution_time_seconds", True),
+    ("Fitness evaluations", "mean_fitness_evaluations", True),
+    ("Local-search evaluations", "mean_local_search_evaluations", True),
+    ("Total evaluations", "mean_total_evaluations", True),
+    ("Neighbor candidates", "mean_neighbor_candidates", True),
+    ("Accepted moves", "mean_accepted_moves", True),
+]
+
+cost_rows = []
+for label, column, average in cost_definitions:
+    values = {"Metric": label}
+    for algorithm in ("GA", "MA"):
+        algorithm_rows = summary[summary["algorithm"] == algorithm]
+        series = pd.to_numeric(
+            algorithm_rows[column], errors="coerce"
+        ).dropna() if column in algorithm_rows.columns else pd.Series(dtype=float)
+        if average:
+            values[algorithm] = round(series.mean(), 4) if not series.empty else "N/A"
+        else:
+            generations = sorted(series.unique())
+            values[algorithm] = ", ".join(str(int(value)) for value in generations) or "N/A"
+    cost_rows.append(values)
+
+st.dataframe(
+    pd.DataFrame(cost_rows, columns=["Metric", "GA", "MA"]),
+    hide_index=True,
+    use_container_width=True,
+)
 
 st.subheader("Theoretical Time Complexity")
-selection_methods = sorted({
-    row.get("selection_method") for row in filtered_rows
-    if row.get("selection_method") in ("tournament", "roulette")
-}) or [selected_profile[profile_fields.index("selection_method")]]
-
-for selection_method in selection_methods:
-    formulas = algorithm_complexity(selected_mode, selection_method)
-    st.markdown(f"**Selection method: {selection_method.replace('_', ' ').title()}**")
-    formula_columns = st.columns(2)
-    if "GA" in selected_algorithms:
+available_modes = sorted({row.get("mode") for row in filtered_rows if row.get("mode")})
+mode_labels = {"0-1": "Bounded (0-1)", "unbounded": "Unbounded"}
+for selected_mode in available_modes:
+    st.markdown(f"**Problem type: {mode_labels.get(selected_mode, selected_mode)}**")
+    for selection_method in ("tournament", "roulette"):
+        formulas = algorithm_complexity(selected_mode, selection_method)
+        st.markdown(f"Selection method: {selection_method.title()}")
+        formula_columns = st.columns(2)
         formula_columns[0].markdown("**Genetic Algorithm (GA)**")
         formula_columns[0].code(formulas["GA"])
-    if "MA" in selected_algorithms:
         formula_columns[1].markdown("**Memetic Algorithm (MA)**")
         formula_columns[1].code(formulas["MA"])
 
 st.subheader("Complexity of Individual Operations")
-operation_rows = [
-    {
+operation_rows = []
+for selected_mode in available_modes:
+    operation_rows.extend({
+        "Problem type": mode_labels.get(selected_mode, selected_mode),
         "Operation": model.operation,
         "Theoretical Complexity": model.complexity,
         "Explanation": model.explanation,
-    }
-    for model in operation_models(selected_mode)
-]
+    } for model in operation_models(selected_mode))
 st.dataframe(operation_rows, hide_index=True, use_container_width=True)
 
 st.subheader("Available Operation Measurements")
@@ -226,7 +133,7 @@ measurement_rows = [
     {
         "Algorithm": row.get("algorithm"),
         "Configuration": row.get("config_name"),
-        "Items": row.get("n_items"),
+        "Generations": row.get("generations_configured"),
         "Fitness Evaluations": row.get("mean_fitness_evaluations"),
         "Local Search Evaluations": row.get("mean_local_search_evaluations"),
         "Neighbor Candidates": row.get("mean_neighbor_candidates"),
@@ -249,7 +156,8 @@ st.markdown(
     "- **G**: number of generations\n"
     "- **K**: tournament size\n"
     "- **q**: local search rate\n"
-    "- **S**: maximum local search steps"
+    "- **S**: maximum local search steps\n"
+    "- **E**: elite count"
 )
 st.info(
     "The formulas describe theoretical worst-case growth. The charts show "

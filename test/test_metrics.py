@@ -100,6 +100,7 @@ def test_summary_uses_none_for_std_when_only_one_run():
     assert summary[0]["std_best_value"] is None
     assert summary[0]["mean_execution_time_seconds"] == 0.1
     assert summary[0]["problem_type"] == "0-1 Knapsack"
+    assert summary[0]["survivor_selection"] == "elitism"
 
 
 def test_compare_algorithms_pairs_same_seed_and_shared_settings():
