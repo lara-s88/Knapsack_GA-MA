@@ -143,6 +143,7 @@ def normalise_result(raw, algorithm):
             if local_search_evaluations is not None 
             else None),),
         "neighbor_candidates": raw.get("neighbor_candidates",0 if algorithm == "GA" else None,),
+        "feasible_neighbors": raw.get("feasible_neighbors", 0 if algorithm == "GA" else None),
         "accepted_moves": raw.get( "accepted_moves",0 if algorithm == "GA" else None,),
         "local_search_calls": raw.get("local_search_calls",0 if algorithm == "GA" else None,),
         "mutation_method": raw.get("mutation_method"),
@@ -260,6 +261,9 @@ def compute_run_metrics(problem, config, result, seed, optimum=None):
         "local_search_evaluations": result["local_search_evaluations"],
         "total_evaluations": result["total_evaluations"],
         "neighbor_candidates": result["neighbor_candidates"],
+        "feasible_neighbors": result.get(
+            "feasible_neighbors", 0 if config.algorithm == "GA" else None
+     ),
         "accepted_moves": result["accepted_moves"],
         "local_search_calls": result["local_search_calls"],
         "generations_completed": result["generations"],
@@ -345,6 +349,9 @@ def summarize(records):
             ),
             "mean_neighbor_candidates": _round(
                 _mean(run["neighbor_candidates"] for run in runs), 2
+            ),
+            "mean_feasible_neighbors": _round(
+                _mean(run.get("feasible_neighbors") for run in runs), 2
             ),
             "mean_accepted_moves": _round(
                 _mean(run["accepted_moves"] for run in runs), 2
