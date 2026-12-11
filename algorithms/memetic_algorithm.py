@@ -1,14 +1,16 @@
 import random
 import time
 
-from problem.generator import random_population
-from problem.fitness import  evaluate_population_fitness,calculate_chromosome_value, calculate_chromosome_weight
-from algorithms.operators.selection import tournament_selection,roulette_wheel_selection
-from algorithms.operators.crossover import single_point_crossover,two_point_crossover
-from algorithms.operators.mutation import integer_mutation, bit_flip_mutation, swap_mutation, random_reset_mutation
-from algorithms.local_search import  hill_climbing
-from algorithms.genetic_algorithm import (initialize_population,evaluate_population,find_best_individual,select_parent,apply_crossover,apply_mutation)
 
+from algorithms.local_search import  hill_climbing
+from algorithms.genetic_algorithm import (
+    initialize_population,
+    evaluate_population,
+    find_best_individual,
+    select_parent,
+    apply_crossover,
+    apply_mutation
+)
 
 
 
@@ -28,9 +30,10 @@ def improve_individual(
             counters=counters
         )
         if counters is not None:
-            counters["local_search_calls"] += 1
-            counters["local_search_evaluations"] += result["evaluations"]
-            counters["accepted_moves"] += result["steps"]
+            counters["local_search_calls"] = counters.get("local_search_calls", 0) + 1
+            counters["local_search_evaluations"] =( 
+                counters.get("local_search_evaluations", 0)+ result["evaluations"])
+            counters["accepted_moves"] = counters.get("accepted_moves", 0) + result["steps"]
 
         return result["chromosome"]
 
@@ -49,7 +52,7 @@ def create_next_generation(
     mutation_rate=0.01,
     mutation_method=None,
     local_search_rate=0.2,
-    max_local_search_steps=0,
+    max_local_search_steps=20,
     rng=None,
     counters=None
 ):
@@ -147,13 +150,13 @@ def run_memetic_algorithm(
     max_local_search_steps=20,
     rng=None
 ):
-    if not isinstance(population_size, int) or population_size <= 0:
+    if  type(population_size) is not int or population_size <= 0:
         raise ValueError("Population size must be a positive integer")
 
-    if not isinstance(generations, int) or generations < 0:
+    if  type(generations) is not int or generations < 0:
         raise ValueError("Generations must be a non negative integer")
 
-    if not isinstance(elite_count, int) or not 0 <= elite_count < population_size:
+    if  type(elite_count) is not int or not 0 <= elite_count < population_size:
         raise ValueError("Elite count must be smaller than population size")
 
     if not 0 <= crossover_rate <= 1:
@@ -165,7 +168,7 @@ def run_memetic_algorithm(
     if not 0 <= local_search_rate <= 1:
         raise ValueError("Invalid local search rate")
 
-    if not isinstance(max_local_search_steps, int) or max_local_search_steps < 0:
+    if  (type(max_local_search_steps) ) is not int or max_local_search_steps < 0:
         raise ValueError("Invalid maximum local search steps")
 
     if selection_method not in ("tournament", "roulette"):
@@ -174,8 +177,15 @@ def run_memetic_algorithm(
     if crossover_method not in ("single_point", "two_point"):
         raise ValueError("Unknown crossover method")
 
+    if mutation_method is None:
+        mutation_method = "bit_flip" if problem.mode == "0-1" else "integer"
+    allowed_mutations = ("bit_flip", "swap") if problem.mode == "0-1" else ("integer", "random_reset")
+    if mutation_method not in allowed_mutations:
+        raise ValueError(f"Mutation method for {problem.mode} must be one of {allowed_mutations}")
+
+
     if selection_method == "tournament":
-        if not isinstance(tournament_size, int) or not 1 <= tournament_size <= population_size:
+        if  type(tournament_size) is not int or not 1 <= tournament_size <= population_size:
             raise ValueError("Invalid tournament size")
 
     if rng is None:
@@ -201,7 +211,8 @@ def run_memetic_algorithm(
 
     history = [best_individual["value"]]
     counters = {"local_search_calls": 0, "local_search_evaluations": 0,
-                "neighbor_candidates": 0, "accepted_moves": 0}
+                "neighbor_candidates": 0, "feasible_neighbors": 0,
+                "accepted_moves": 0}
 
     for _ in range(generations):
 
@@ -250,5 +261,6 @@ def run_memetic_algorithm(
         "fitness_evaluations": population_size * (generations + 1),
         **counters,
         "total_evaluations": population_size * (generations + 1) + counters["local_search_evaluations"],
-        "execution_time": elapsed_time
+        "execution_time": elapsed_time,
+        "mutation_method": mutation_method
     }
