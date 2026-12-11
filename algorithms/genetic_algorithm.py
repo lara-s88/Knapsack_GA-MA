@@ -37,8 +37,12 @@ def initialize_population(problem, population_size, rng=None):
     return random_population(problem, population_size, _rng(rng))
 
 def evaluate_population(population, problem):
-   
-    return evaluate_population_fitness(population, problem.capacity, problem.items)
+    return evaluate_population_fitness(
+        population,
+        problem.capacity,
+        problem.items,
+        mode=problem.mode
+    )
 
 def find_best_individual(evaluated, problem):
    

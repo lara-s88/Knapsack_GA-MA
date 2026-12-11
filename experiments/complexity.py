@@ -74,23 +74,23 @@ def operation_models(mode):
         models.append(
             ComplexityModel(
                 "Bounded Local Search",
-                "O(N log N + S * N^3) per call",
+                "O(N log N + S * N^2) per call",
                 "Repairs the starting chromosome in O(N log N) worst case. "
-                "Each step can generate O(N^2) flip/swap neighbors; copying and "
-                "checking each candidate costs O(N), and selecting the best "
-                "feasible neighbor also scans O(N^2) candidates with O(N) value "
-                "calculation per candidate.",
+                "Each step generates up to O(N^2) flip/swap moves using "
+                "weight/value differences, then scans those moves to choose "
+                "the best one. The hill-climbing implementation does not "
+                "copy and rescan a full chromosome for every candidate.",
             )
         )
     else:
         models.append(
             ComplexityModel(
                 "Unbounded Local Search",
-                "O(N log N + S * N^2) per call",
+                "O(N log N + S * N) per call",
                 "Repairs the starting chromosome in O(N log N) worst case. "
-                "Each step generates at most O(N) increment/decrement neighbors; "
-                "copying, feasibility checking, and evaluating each candidate "
-                "cost O(N).",
+                "Each step generates at most O(N) increment/decrement moves "
+                "using constant-time weight/value differences, then scans "
+                "those moves to choose the best one.",
             )
         )
 
@@ -110,9 +110,9 @@ def algorithm_complexity(mode, selection_method="tournament"):
     ga = f"O(P * N + G * ({per_generation_ga}))"
 
     local_search_per_call = (
-        "N * log(N) + S * N^3"
+        "N * log(N) + S * N^2"
         if mode == "0-1"
-        else "N * log(N) + S * N^2"
+        else "N * log(N) + S * N"
     )
     local_search_per_generation = (
         f"q * (P - E) * ({local_search_per_call})"
