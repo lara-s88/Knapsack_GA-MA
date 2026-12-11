@@ -22,23 +22,22 @@ class KnapsackProblem:
         if mode not in ("0-1", "unbounded"):
             raise ValueError("Mode must be '0-1' or 'unbounded'")
 
-        self.items = [{"weight": it["weight"], "value": it["value"]} for it in items]
+        self.items = [ {"weight": item["weight"], "value": item["value"]}for item in items]
+
         self.capacity = capacity
         self.mode = mode
-        self.n = len(self.items)  
+        self.n = len(self.items)
+
 
     def max_copies(self, i):
-        """Upper bound of gene i (1 for 0-1, capacity // weight for unbounded)."""
         if not 0 <= i < self.n:
             raise IndexError("Item index out of range")
-
         if self.mode == "0-1":
             return 1
 
         return self.capacity // self.items[i]["weight"]
 
     def is_valid_chromosome(self, chromosome):
-        """Well-formed chromosome (length, int type, gene bounds). Ignores capacity."""
         if not isinstance(chromosome, (list, tuple)):
             return False
 
@@ -56,31 +55,34 @@ class KnapsackProblem:
     def chromosome_weight(self, chromosome):
         if not self.is_valid_chromosome(chromosome):
             raise ValueError("Invalid chromosome")
-        return sum(g * it["weight"] for g, it in zip(chromosome, self.items))
+
+        total_weight = sum(
+            chromosome[i] * self.items[i]["weight"]
+            for i in range(self.n)
+        )
+
+        return total_weight
+
 
     def chromosome_value(self, chromosome):
         if not self.is_valid_chromosome(chromosome):
             raise ValueError("Invalid chromosome")
-        return sum(g * it["value"] for g, it in zip(chromosome, self.items))
+
+        total_value = sum(
+            chromosome[i] * self.items[i]["value"]
+            for i in range(self.n)
+        )
+        return total_value
+
 
     def is_feasible_chromosome(self, chromosome):
-        """Valid AND total weight <= capacity."""
         if not self.is_valid_chromosome(chromosome):
             return False
-        weight = sum(g * it["weight"] for g, it in zip(chromosome, self.items))
-        return weight <= self.capacity
+        return self.chromosome_weight(chromosome) <= self.capacity
+
 
     @staticmethod
     def repair_chromosome(chromosome, problem):
-        """Return a valid AND capacity-feasible copy of `chromosome`.
-
-        Step 1 - clip every gene into [0, max_copies(i)].
-        Step 2 - if overweight, remove copies starting from the item with the
-                 lowest value/weight ratio (ties: lower value, then lower
-                 index, so the result is deterministic) until weight <= capacity.
-        Called as  KnapsackProblem.repair_chromosome(c, problem)  or
-        type(problem).repair_chromosome(c, problem).
-        """
         if not isinstance(chromosome, (list, tuple)):
             raise ValueError("Chromosome must be a list or tuple")
 
@@ -88,12 +90,17 @@ class KnapsackProblem:
             raise ValueError("Chromosome length does not match problem")
 
         repaired = []
+
         for i, gene in enumerate(chromosome):
             if not _is_int(gene):
                 raise ValueError("Genes must be integers")
-            repaired.append(min(max(0, gene), problem.max_copies(i)))
 
-        total_weight = sum(g * it["weight"] for g, it in zip(repaired, problem.items))
+            gene = max(0, gene)
+            gene = min(gene, problem.max_copies(i))
+
+            repaired.append(gene)
+
+        total_weight = problem.chromosome_weight(repaired)
 
         if total_weight <= problem.capacity:
             return repaired
@@ -103,19 +110,23 @@ class KnapsackProblem:
             key=lambda i: (
                 problem.items[i]["value"] / problem.items[i]["weight"],
                 problem.items[i]["value"],
-                i,
-            ),
+                i
+            )
         )
 
         for i in removal_order:
-            excess = total_weight - problem.capacity
-            if excess <= 0:
+
+            excess_weight = total_weight - problem.capacity
+
+            if excess_weight <= 0:
                 break
 
-            w = problem.items[i]["weight"]
-            remove = min(repaired[i], -(-excess // w))  # ceil(excess / w)
-            repaired[i] -= remove
-            total_weight -= remove * w
+            item_weight = problem.items[i]["weight"]
 
-        assert total_weight <= problem.capacity
+            copies_to_remove = min(repaired[i],(excess_weight + item_weight - 1) // item_weight)
+
+            repaired[i] -= copies_to_remove
+
+            total_weight -= copies_to_remove * item_weight
+
         return repaired
