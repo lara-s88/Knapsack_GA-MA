@@ -100,7 +100,7 @@ def apply_mutation(chromosome, problem, mutation_method=None, mutation_rate=0.01
     if mutation_method == "integer":
         return integer_mutation(chromosome, mutation_rate, rng, limits)
 
-    if rng.random() >= mutation_rate:                     # swap / random_reset
+    if rng.random() >= mutation_rate: 
         return chromosome.copy()
     if mutation_method == "swap":
         return swap_mutation(chromosome, rng)
@@ -136,12 +136,12 @@ def create_next_generation(evaluated_population, problem, elite_count=2, populat
 
 def check_parameters(problem, population_size, generations, elite_count, selection_method,
                      tournament_size, crossover_method, crossover_rate, mutation_rate, mutation_method):
-    if not isinstance(population_size, int) or population_size <= 0:
+    if type(population_size) is not int or population_size <= 0:
         raise ValueError("Population size must be a positive integer")
-    if not isinstance(generations, int) or generations < 0:
-        raise ValueError("Generations must be a non negative integer")
-    if not 0 <= elite_count < population_size:
-        raise ValueError("Elite count must be smaller than population size")
+    if type(generations) is not int or generations < 0:
+        raise ValueError("Generations must be a non-negative integer")
+    if type(elite_count) is not int or not 0 <= elite_count < population_size:
+        raise ValueError("Elite count must be an integer smaller than population size")
     if not 0 <= crossover_rate <= 1:
         raise ValueError("Invalid crossover rate")
     if not 0 <= mutation_rate <= 1:
@@ -151,9 +151,12 @@ def check_parameters(problem, population_size, generations, elite_count, selecti
     if crossover_method not in CROSSOVER_METHODS:
         raise ValueError("Unknown crossover method")
     if mutation_method not in MUTATION_METHODS[problem.mode]:
-        raise ValueError(f"Mutation method for {problem.mode} must be one of {MUTATION_METHODS[problem.mode]}")
-    if selection_method == "tournament" and not 1 <= tournament_size <= population_size:
-        raise ValueError("Invalid tournament size")
+        raise ValueError(
+            f"Mutation method for {problem.mode} must be one of {MUTATION_METHODS[problem.mode]}"
+        )
+    if selection_method == "tournament":
+        if type(tournament_size) is not int or not 1 <= tournament_size <= population_size:
+            raise ValueError("Invalid tournament size")
 
 def run_genetic_algorithm(problem, elite_count=2, population_size=100, generations=100,
                           selection_method="tournament", tournament_size=3,

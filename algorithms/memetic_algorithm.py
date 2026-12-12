@@ -1,7 +1,6 @@
 import random
 import time
 
-
 from algorithms.local_search import  hill_climbing
 from algorithms.genetic_algorithm import (
     initialize_population,
@@ -9,10 +8,10 @@ from algorithms.genetic_algorithm import (
     find_best_individual,
     select_parent,
     apply_crossover,
-    apply_mutation
+    apply_mutation,
+    default_mutation_method,
+    check_parameters,
 )
-
-
 
 def improve_individual(
     chromosome,
@@ -150,43 +149,18 @@ def run_memetic_algorithm(
     max_local_search_steps=20,
     rng=None
 ):
-    if  type(population_size) is not int or population_size <= 0:
-        raise ValueError("Population size must be a positive integer")
+    if mutation_method is None:
+        mutation_method = default_mutation_method(problem)
 
-    if  type(generations) is not int or generations < 0:
-        raise ValueError("Generations must be a non negative integer")
-
-    if  type(elite_count) is not int or not 0 <= elite_count < population_size:
-        raise ValueError("Elite count must be smaller than population size")
-
-    if not 0 <= crossover_rate <= 1:
-        raise ValueError("Invalid crossover rate")
-
-    if not 0 <= mutation_rate <= 1:
-        raise ValueError("Invalid mutation rate")
+    check_parameters(
+        problem, population_size, generations, elite_count, selection_method,
+        tournament_size, crossover_method, crossover_rate, mutation_rate, mutation_method
+    )
 
     if not 0 <= local_search_rate <= 1:
         raise ValueError("Invalid local search rate")
-
-    if  (type(max_local_search_steps) ) is not int or max_local_search_steps < 0:
+    if type(max_local_search_steps) is not int or max_local_search_steps < 0:
         raise ValueError("Invalid maximum local search steps")
-
-    if selection_method not in ("tournament", "roulette"):
-        raise ValueError("Unknown selection method")
-
-    if crossover_method not in ("single_point", "two_point"):
-        raise ValueError("Unknown crossover method")
-
-    if mutation_method is None:
-        mutation_method = "bit_flip" if problem.mode == "0-1" else "integer"
-    allowed_mutations = ("bit_flip", "swap") if problem.mode == "0-1" else ("integer", "random_reset")
-    if mutation_method not in allowed_mutations:
-        raise ValueError(f"Mutation method for {problem.mode} must be one of {allowed_mutations}")
-
-
-    if selection_method == "tournament":
-        if  type(tournament_size) is not int or not 1 <= tournament_size <= population_size:
-            raise ValueError("Invalid tournament size")
 
     if rng is None:
         rng = random.Random()
