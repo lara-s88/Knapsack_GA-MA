@@ -1,6 +1,5 @@
 from problem.fitness import (calculate_chromosome_value,calculate_chromosome_weight)
 
-
 def has_valid_genes(chromosome, problem):
 
     if len(chromosome) != problem.n:
@@ -14,19 +13,6 @@ def has_valid_genes(chromosome, problem):
             return False
 
     return True
-
-
-def is_feasible(chromosome, problem):
-    if not has_valid_genes(chromosome, problem):
-        return False
-    
-    total_weight = calculate_chromosome_weight(
-        chromosome, problem.items
-    )
-
-    return total_weight <= problem.capacity
-
-
 
 def generate_moves(chromosome, problem, current_weight, counters=None):
     
@@ -92,25 +78,6 @@ def generate_moves(chromosome, problem, current_weight, counters=None):
         counters["feasible_neighbors"] = counters.get("feasible_neighbors", 0) + len(moves)
 
     return moves
-
-
-def generate_neighbors(chromosome, problem, counters=None):
-
-    if not is_feasible(chromosome, problem):
-        raise ValueError("Input chromosome must be feasible")
-
-    weight = calculate_chromosome_weight(chromosome, problem.items)
-    neighbors = []
-
-    
-    for _, _, changes in generate_moves(chromosome, problem, weight, counters):
-        neighbor = chromosome.copy()
-        for index, new_value in changes:
-            neighbor[index] = new_value
-        neighbors.append(neighbor)
-    
-    return neighbors
-
 
 def hill_climbing(chromosome, problem, max_steps=100, counters=None):
 

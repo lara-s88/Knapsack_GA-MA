@@ -11,7 +11,6 @@ from experiments.metrics import (
     compare_algorithms,
 )
 
-
 def _write_csv(path, rows):
     if not rows:
         return
@@ -94,31 +93,11 @@ def save_results(setup, records, summary, failures=(), out_root="results", detai
 
     return folder
 
-
-def load_runs(folder):
-    with open(os.path.join(folder, "runs.json"), encoding="utf-8") as file:
-        return json.load(file)
-
-
 def load_dashboard(folder):
-    """Load the UI-ready aggregate dataset created by :func:`save_results`."""
     with open(os.path.join(folder, "dashboard.json"), encoding="utf-8") as file:
         return json.load(file)
 
-
-def latest_results_folder(out_root="results"):
-    if not os.path.isdir(out_root):
-        return None
-    folders = [
-        os.path.join(out_root, name)
-        for name in os.listdir(out_root)
-        if os.path.isdir(os.path.join(out_root, name))
-    ]
-    return max(folders, key=os.path.getmtime) if folders else None
-
-
 def print_summary(summary):
-    """Print a concise per-configuration summary with explicit units."""
     if not summary:
         print("No results to show.")
         return
