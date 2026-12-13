@@ -101,7 +101,7 @@ class ExperimentSetup:
     problem: ProblemSettings = field(default_factory=ProblemSettings)
     runs: int = 5                  
     base_seed: int = 1000         
-    compute_optimum: bool = True   # exact DP optimum, used for the gap metric
+    compute_optimum: bool = True   
 
     @property
     def seeds(self):

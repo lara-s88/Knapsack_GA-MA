@@ -1,7 +1,7 @@
 import random
 
 def tournament_selection(
-    population,     #list of chromosomes
+    population,    
     tournament_size = 3,
     rng = None
 ):

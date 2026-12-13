@@ -153,28 +153,28 @@ def normalise_result(raw, algorithm):
 
 
 def optimal_value(problem):
-    capacity, items = problem.capacity, problem.items
-    dp = [0] * (capacity + 1)
+    capacity = problem.capacity
+    items = problem.items
 
-    if problem.mode == "0-1":
-        for item in items:
-            weight, value = item["weight"], item["value"]
-            for current_capacity in range(capacity, weight - 1, -1):
-                dp[current_capacity] = max(
-                    dp[current_capacity],
-                    dp[current_capacity - weight] + value,
-                )
-    else:
-        for current_capacity in range(1, capacity + 1):
-            for item in items:
-                weight, value = item["weight"], item["value"]
-                if weight <= current_capacity:
-                    dp[current_capacity] = max(
-                        dp[current_capacity],
-                        dp[current_capacity - weight] + value,
-                    )
+    def search(index, remaining_capacity):
+        if index == len(items): return 0
 
-    return dp[capacity]
+        weight = items[index]["weight"]
+        value = items[index]["value"]
+
+        if weight <= 0:raise ValueError("Item weights must be positive.")
+
+        best = search(index + 1, remaining_capacity)
+
+        if problem.mode == "0-1":
+            if weight <= remaining_capacity:best = max(best,value + search(index + 1,remaining_capacity - weight))
+
+        else:
+            for count in range(1, remaining_capacity // weight + 1):
+                candidate = (count * value+ search(index + 1,remaining_capacity - count * weight))
+                best = max(best, candidate)
+        return best
+    return search(0, capacity)
 
 
 def convergence_generation(history):
