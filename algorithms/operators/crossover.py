@@ -2,12 +2,7 @@ import random
 
 
 def single_point_crossover(parent1, parent2, rng=None):
-    """
-    Perform single-point crossover between two chromosomes.
-
-    Works for both 0-1 and unbounded knapsack chromosomes.
-    """
-
+    
     if len(parent1) != len(parent2):
         raise ValueError("Parents must have the same length")
 
@@ -26,12 +21,7 @@ def single_point_crossover(parent1, parent2, rng=None):
 
 
 def two_point_crossover(parent1, parent2, rng=None):
-    """
-    Perform two-point crossover between two chromosomes.
-
-    Works for both 0-1 and unbounded knapsack chromosomes.
-    """
-
+    
     if len(parent1) != len(parent2):
         raise ValueError("Parents must have the same length")
 

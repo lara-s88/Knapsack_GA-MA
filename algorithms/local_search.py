@@ -23,7 +23,7 @@ def generate_moves(chromosome, problem, current_weight, counters=None):
 
     if problem.mode == "0-1":
 
-        # Flip
+       
         for i in range(problem.n):
             candidates += 1
             if chromosome[i] == 0:
@@ -39,7 +39,6 @@ def generate_moves(chromosome, problem, current_weight, counters=None):
             if new_weight <= capacity:
                 moves.append((value_change, new_weight, ((i, new_gene),)))
 
-        # Swap
         selected = [i for i in range(problem.n) if chromosome[i] == 1]
         unselected = [i for i in range(problem.n) if chromosome[i] == 0]
 
@@ -55,7 +54,6 @@ def generate_moves(chromosome, problem, current_weight, counters=None):
 
         for i in range(problem.n):
 
-            # Increment
             if chromosome[i] < problem.max_copies(i):
                 candidates += 1
                 new_weight = current_weight + items[i]["weight"]
@@ -63,7 +61,6 @@ def generate_moves(chromosome, problem, current_weight, counters=None):
                     moves.append((items[i]["value"], new_weight,
                                   ((i, chromosome[i] + 1),)))
 
-            # Decrement
             if chromosome[i] > 0:
                 candidates += 1
                 new_weight = current_weight - items[i]["weight"]
@@ -99,8 +96,7 @@ def hill_climbing(chromosome, problem, max_steps=100, counters=None):
     while steps < max_steps:
          moves = generate_moves(current, problem, current_weight, counters)
 
-         if not moves:
-            break
+         if not moves:break
          evaluations += len(moves)
        
          best_move = moves[0]
