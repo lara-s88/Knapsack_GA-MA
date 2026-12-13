@@ -147,62 +147,6 @@ The algorithm comparison experiments were conducted using the following settings
 
 Each saved problem instance contained 50 item types and had a knapsack capacity of 100.
 
-### 9.1 Bounded (0-1) Knapsack Results
-
-The comparison completed 240 runs successfully, with no failed runs.
-
-The best average solution value reported was 640, with an optimality gap of 0.0%.
-
-Both GA and MA configurations achieved the optimal value in some configurations.
-
-The dashboard identified a GA configuration using single-point crossover and bit-flip mutation as the best overall configuration according to its ranking.
-
-**Saved Experiment ID:**
-
-`comparison_problem_9_20261213_120249_233011`
-
-### 9.2 Unbounded Knapsack Results
-
-The comparison also completed 240 runs successfully, with no failed runs.
-
-The best-performing configuration identified by the dashboard was an MA configuration using:
-
-- **Selection:** Roulette.
-- **Crossover:** Single-point.
-- **Mutation:** Random-reset.
-- **Elitism:** 2.
-
-Its results were:
-
-- **Average Value:** 7591.2.
-- **Average Optimality Gap:** 12.745%.
-- **Average Runtime:** 0.805055 seconds.
-
-The best GA configuration achieved:
-
-- **Average Value:** 7236.6.
-- **Optimality Gap:** 16.821%.
-- **Average Runtime:** 0.640205 seconds.
-
-These results show a trade-off between solution quality and execution time. The best MA configuration achieved a better average solution value and a lower optimality gap, while the best GA configuration ran faster.
-
-**Saved Experiment ID:**
-
-`comparison_problem_10_20261213_120942_438563`
-
-### 9.3 Evaluation Metrics
-
-The experiments use the following metrics to evaluate algorithm performance:
-
-- **Average Value:** Measures the average objective value obtained across repeated runs.
-- **Optimality Gap:** Measures the difference between the obtained solution and the reference optimal value.
-- **Average Runtime:** Measures the average execution time.
-- **Optimal Runs:** Counts how many runs reached the reference optimal value.
-- **Fitness Evaluations:** Counts objective-function evaluations performed by the algorithm.
-- **Local Search Evaluations:** Measures the additional evaluations performed by the Local Search component of MA.
-
-The exact dynamic programming solution is used as a reference for evaluating optimality gaps, not as one of the main optimization algorithms being compared.
-
 ## 10. Reproducibility and Experimental Fairness
 
 To support reproducible and fair experiments, the comparison uses controlled experimental conditions.
@@ -221,12 +165,6 @@ Since MA performs additional Local Search operations, its computational effort i
 
 The saved experiment results can be identified using their experiment IDs.
 
-### Saved Comparison Experiments
-
-| Problem Type | Experiment ID | Successful Runs |
-|---|---|---:|
-| Bounded (0-1) | `comparison_problem_9_20261213_120249_233011` | 240 |
-| Unbounded | `comparison_problem_10_20261213_120942_438563` | 240 |
 
 ## 11. Limitations
 
