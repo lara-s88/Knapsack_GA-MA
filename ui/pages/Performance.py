@@ -5,7 +5,7 @@ import re
 from pathlib import Path
 import sys
 
-COLORS = {"GA": "#CA0505", "MA": "#0022AC"}
+COLORS = {"GA": "#e51670ab", "MA": "#23399280"}
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT)) if str(ROOT) not in sys.path else None
 
